@@ -15,7 +15,7 @@ from homeassistant.helpers import config_validation as cv
 
 from .const import DOMAIN
 from .coordinator import StorageManagerCoordinator
-from .strings_services import language_for, service_text
+from .strings_services import item_phrase, language_for, service_text
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -313,17 +313,14 @@ def _find_speech(query: str, results: list[dict], lang: str) -> str:
         return service_text(
             lang,
             "speech_find_one_box",
-            quantity=box["quantity"],
-            unit=unit,
-            name=name,
+            phrase=item_phrase(lang, box["quantity"], unit, name),
             code=box["code"],
         )
     parts = [
         service_text(
             lang,
             "speech_find_many_parts",
-            quantity=b["quantity"],
-            unit=unit,
+            phrase=item_phrase(lang, b["quantity"], unit, name),
             code=b["code"],
         )
         for b in boxes
@@ -331,9 +328,7 @@ def _find_speech(query: str, results: list[dict], lang: str) -> str:
     return service_text(
         lang,
         "speech_find_many_boxes",
-        total=total,
-        unit=unit,
-        name=name,
+        phrase=item_phrase(lang, total, unit, name),
         parts=", ".join(parts),
     )
 
@@ -615,9 +610,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         speech = service_text(
             lang,
             "speech_quick_add",
-            quantity=qty,
-            unit=unit,
-            name=name,
+            phrase=item_phrase(lang, qty, unit, name),
             box_code=box_code,
         )
         if created:
@@ -626,8 +619,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             speech += service_text(
                 lang,
                 "speech_quick_add_total",
-                after=after,
-                unit=unit,
+                phrase=item_phrase(lang, after, unit, name),
             )
         return {
             "box_code": box_code,

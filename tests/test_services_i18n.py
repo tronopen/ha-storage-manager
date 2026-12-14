@@ -58,29 +58,41 @@ class MessageTableTest(unittest.TestCase):
     def test_language_parity(self):
         self.assertEqual(set(ss.MESSAGES["en"]), set(ss.MESSAGES["es"]))
 
+    def test_item_phrase_units(self):
+        self.assertEqual(
+            ss.item_phrase("es", 3, "ud", "pilas recargables"),
+            "3 pilas recargables",
+        )
+        self.assertEqual(
+            ss.item_phrase("en", 3, "ud", "rechargeable batteries"),
+            "3 rechargeable batteries",
+        )
+        self.assertEqual(
+            ss.item_phrase("es", 15, "m", "cable de red"),
+            "15 m de cable de red",
+        )
+        self.assertEqual(
+            ss.item_phrase("en", 15, "m", "network cable"),
+            "15 m of network cable",
+        )
+
     def test_quick_add_speech(self):
         es = ss.service_text(
             "es",
             "speech_quick_add",
-            quantity=3,
-            unit="ud",
-            name="pilas recargables",
+            phrase=ss.item_phrase("es", 3, "ud", "pilas recargables"),
             box_code="CAJ-003",
         )
         en = ss.service_text(
             "en-GB",
             "speech_quick_add",
-            quantity=3,
-            unit="ud",
-            name="rechargeable batteries",
+            phrase=ss.item_phrase("en", 3, "ud", "rechargeable batteries"),
             box_code="CAJ-003",
         )
-        self.assertEqual(
-            es, "Añadidas 3 ud de pilas recargables a la caja CAJ-003."
-        )
+        self.assertEqual(es, "He añadido 3 pilas recargables a la caja CAJ-003.")
         self.assertEqual(
             en,
-            "Added 3 ud of rechargeable batteries to box CAJ-003.",
+            "Added 3 rechargeable batteries to box CAJ-003.",
         )
         self.assertTrue(
             ss.service_text("es", "speech_quick_add_created", name="x").startswith(
@@ -122,41 +134,34 @@ class MessageTableTest(unittest.TestCase):
             ss.service_text(
                 "es",
                 "speech_find_one_box",
-                quantity=5,
-                unit="ud",
-                name="pilas",
+                phrase=ss.item_phrase("es", 5, "ud", "pilas"),
                 code="CAJ-001",
             ),
-            "Tienes 5 ud de pilas en la caja CAJ-001.",
+            "Tienes 5 pilas en la caja CAJ-001.",
         )
         self.assertEqual(
             ss.service_text(
                 "en",
                 "speech_find_one_box",
-                quantity=5,
-                unit="ud",
-                name="batteries",
+                phrase=ss.item_phrase("en", 5, "ud", "batteries"),
                 code="CAJ-001",
             ),
-            "You have 5 ud of batteries in box CAJ-001.",
+            "You have 5 batteries in box CAJ-001.",
         )
         part = ss.service_text(
             "en",
             "speech_find_many_parts",
-            quantity=2,
-            unit="ud",
+            phrase=ss.item_phrase("en", 2, "ud", "batteries"),
             code="CAJ-001",
         )
         many = ss.service_text(
             "en",
             "speech_find_many_boxes",
-            total=5,
-            unit="ud",
-            name="batteries",
+            phrase=ss.item_phrase("en", 5, "ud", "batteries"),
             parts=part,
         )
         self.assertEqual(
-            many, "You have 5 ud of batteries distributed: 2 ud in CAJ-001."
+            many, "You have 5 batteries distributed: 2 batteries in CAJ-001."
         )
 
     def test_missing_language_or_key_falls_back_to_english(self):

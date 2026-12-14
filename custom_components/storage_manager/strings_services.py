@@ -42,13 +42,11 @@ MESSAGES: dict[str, dict[str, str]] = {
         "speech_find_registered": (
             "'{name}' is registered, but it is not in any box."
         ),
-        "speech_find_one_box": (
-            "You have {quantity} {unit} of {name} in box {code}."
-        ),
+        "speech_find_one_box": "You have {phrase} in box {code}.",
         "speech_find_many_boxes": (
-            "You have {total} {unit} of {name} distributed: {parts}."
+            "You have {phrase} distributed: {parts}."
         ),
-        "speech_find_many_parts": "{quantity} {unit} in {code}",
+        "speech_find_many_parts": "{phrase} in {code}",
         "tag_already_assigned": "That tag is already assigned to another box",
         "tag_assign_failed": "Could not assign the tag: HTTP {status}",
         "category_exists": "Category '{name}' already exists",
@@ -64,13 +62,9 @@ MESSAGES: dict[str, dict[str, str]] = {
             "Could not create the item: HTTP {status}"
         ),
         "box_read_failed": "Could not read the box: HTTP {status}",
-        "speech_quick_add": (
-            "Added {quantity} {unit} of {name} to box {box_code}."
-        ),
+        "speech_quick_add": "Added {phrase} to box {box_code}.",
         "speech_quick_add_created": " I created the item {name}.",
-        "speech_quick_add_total": (
-            " Now there are {after} {unit} in the box."
-        ),
+        "speech_quick_add_total": " Now there are {phrase} in the box.",
     },
     "es": {
         "not_configured": "Storage Manager no está configurado",
@@ -103,13 +97,11 @@ MESSAGES: dict[str, dict[str, str]] = {
         "speech_find_registered": (
             "'{name}' está registrado, pero no está en ninguna caja."
         ),
-        "speech_find_one_box": (
-            "Tienes {quantity} {unit} de {name} en la caja {code}."
-        ),
+        "speech_find_one_box": "Tienes {phrase} en la caja {code}.",
         "speech_find_many_boxes": (
-            "Tienes {total} {unit} de {name} repartidas: {parts}."
+            "Tienes {phrase} repartido así: {parts}."
         ),
-        "speech_find_many_parts": "{quantity} {unit} en {code}",
+        "speech_find_many_parts": "{phrase} en {code}",
         "tag_already_assigned": "Ese tag ya está asignado a otra caja",
         "tag_assign_failed": "No se pudo asignar el tag: HTTP {status}",
         "category_exists": "La categoría '{name}' ya existe",
@@ -125,13 +117,9 @@ MESSAGES: dict[str, dict[str, str]] = {
             "No se pudo crear el artículo: HTTP {status}"
         ),
         "box_read_failed": "No se pudo leer la caja: HTTP {status}",
-        "speech_quick_add": (
-            "Añadidas {quantity} {unit} de {name} a la caja {box_code}."
-        ),
+        "speech_quick_add": "He añadido {phrase} a la caja {box_code}.",
         "speech_quick_add_created": " He creado el artículo {name}.",
-        "speech_quick_add_total": (
-            " Ahora hay {after} {unit} en la caja."
-        ),
+        "speech_quick_add_total": " Ahora hay {phrase} en la caja.",
     },
 }
 
@@ -156,3 +144,17 @@ def service_text(lang: str | None, key: str, **values) -> str:
     if template is None:
         template = MESSAGES["en"][key]
     return template.format(**values)
+
+
+# Generic units that should not be spoken out loud ("3 ud de pilas" -> "3 pilas").
+_GENERIC_UNITS = {"", "ud", "uds", "unidad", "unidades", "unit", "units"}
+
+
+def item_phrase(lang: str | None, quantity: int, unit: str | None, name: str) -> str:
+    """Build a spoken noun phrase: '3 baterías recargables' / '3 rechargeable batteries'."""
+    language = normalize_language(lang)
+    unit_text = (unit or "").strip()
+    if unit_text.lower() in _GENERIC_UNITS:
+        return f"{quantity} {name}"
+    joiner = "de" if language == "es" else "of"
+    return f"{quantity} {unit_text} {joiner} {name}"
