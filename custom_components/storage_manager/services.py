@@ -615,7 +615,9 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         box_data = {
             "id": raw_box["id"],
             "code": raw_box["code"],
-            "name": raw_box.get("name"),
+            "name": raw_box.get("name")
+            or raw_box.get("description")
+            or raw_box["code"],
             "location": raw_box.get("location"),
         }
         items = [

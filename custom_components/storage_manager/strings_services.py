@@ -191,7 +191,7 @@ SUMMARY_ITEM_LIMIT = 5
 
 def _box_name(box: dict) -> str:
     """Display name for a box, falling back to its code."""
-    return box.get("name") or box.get("code") or ""
+    return box.get("name") or box.get("description") or box.get("code") or ""
 
 
 def _box_items_text(lang: str | None, items: list[dict]) -> str:

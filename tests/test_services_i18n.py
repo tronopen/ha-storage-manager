@@ -254,6 +254,18 @@ class MessageTableTest(unittest.TestCase):
             "3 destornilladores",
         )
 
+    def test_box_name_falls_back_to_description(self):
+        # The API box schema carries `description`, not `name`.
+        box = {"code": "CAJ-003", "description": "Caja de herramientas"}
+        self.assertEqual(
+            ss.box_summary("es", box, []),
+            "CAJ-003 · Caja de herramientas: vacía",
+        )
+        self.assertEqual(
+            ss.box_speech("en", box, []),
+            "Box CAJ-003 (Caja de herramientas) is empty.",
+        )
+
     def test_box_summary_and_speech_empty(self):
         box = {"code": "CAJ-009", "name": None}
         self.assertEqual(ss.box_summary("es", box, []), "CAJ-009 · CAJ-009: vacía")
