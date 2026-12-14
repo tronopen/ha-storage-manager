@@ -79,6 +79,9 @@ Copy `custom_components/storage_manager` into your Home Assistant
 tick **Return response** in the action UI or use `return_response: true` when
 calling them from an automation.
 
+Service responses and errors follow the Home Assistant language: Spanish when
+it starts with `es`, otherwise English (also the fallback).
+
 ## NFC tags
 
 1. Write the tag with its UID only, **no NDEF URL**. The Home Assistant
