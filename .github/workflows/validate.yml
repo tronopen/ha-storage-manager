@@ -11,9 +11,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
 
-  hacs:
+  marketplace:
     runs-on: ubuntu-latest
     steps:
+      # The action is still published as hacs/action; it validates the
+      # integration against the Marketplace publishing rules.
       - uses: hacs/action@main
         with:
           category: integration

@@ -25,9 +25,13 @@ assign or clear a box's NFC tag. No separate mobile app is needed: a
 
 ## Installation
 
-### HACS (recommended)
+### Marketplace (recommended)
 
-1. In HACS open the menu → **Custom repositories**.
+Marketplace is the add-on store built into Home Assistant since 2026.11
+(previously HACS).
+
+1. Open **Settings → Marketplace** and use the menu → **Custom repositories**
+   (older releases: HACS → menu → Custom repositories).
 2. Add `https://github.com/tronopen/ha-storage-manager` as an **Integration**.
 3. Install **Storage Manager** and restart Home Assistant.
 
