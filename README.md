@@ -96,5 +96,6 @@ buttons.
 
 ## License
 
-[PolyForm Noncommercial License 1.0.0](LICENSE) — free to use, modify and share
-for any noncommercial purpose.
+[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International](LICENSE)
+— free to use, modify and share for any noncommercial purpose, keeping the
+same license on derivative works.

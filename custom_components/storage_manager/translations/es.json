@@ -24,16 +24,55 @@
   },
   "entity": {
     "sensor": {
-      "storage_boxes": {"name": "Cajas"},
-      "storage_items": {"name": "Artículos"},
-      "storage_movements_today": {"name": "Movimientos hoy"},
-      "storage_last_movement": {"name": "Último movimiento"},
-      "storage_boxes_without_tag": {"name": "Cajas sin NFC"}
+      "storage_boxes": {
+        "name": "Cajas"
+      },
+      "storage_items": {
+        "name": "Artículos"
+      },
+      "storage_movements_today": {
+        "name": "Movimientos hoy"
+      },
+      "storage_last_movement": {
+        "name": "Último movimiento"
+      },
+      "storage_boxes_without_tag": {
+        "name": "Cajas sin NFC"
+      }
     }
   },
   "services": {
-    "add_item": {"name": "Añadir artículo a una caja"},
-    "remove_item": {"name": "Sacar artículo de una caja"},
-    "transfer": {"name": "Traspasar artículo entre cajas"}
+    "add_item": {
+      "name": "Añadir artículo a una caja",
+      "description": "Suma unidades de un artículo existente a una caja."
+    },
+    "remove_item": {
+      "name": "Sacar artículo de una caja",
+      "description": "Resta unidades de un artículo de una caja."
+    },
+    "transfer": {
+      "name": "Traspasar artículo entre cajas",
+      "description": "Mueve unidades de un artículo de una caja a otra."
+    },
+    "assign_tag": {
+      "name": "Asignar tag NFC a una caja",
+      "description": "Asigna el id de un tag NFC a una caja existente, o lo borra si no se indica tag."
+    },
+    "create_box": {
+      "name": "Crear caja",
+      "description": "Crea una caja vacía y devuelve su código."
+    },
+    "create_item": {
+      "name": "Crear artículo",
+      "description": "Crea un artículo. Si la categoría no existe, la crea."
+    },
+    "create_category": {
+      "name": "Crear categoría",
+      "description": "Crea una categoría."
+    },
+    "get_box": {
+      "name": "Consultar contenido de una caja",
+      "description": "Devuelve el contenido y el total de unidades de una caja."
+    }
   }
 }

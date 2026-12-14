@@ -24,16 +24,55 @@
   },
   "entity": {
     "sensor": {
-      "storage_boxes": {"name": "Boxes"},
-      "storage_items": {"name": "Items"},
-      "storage_movements_today": {"name": "Movements today"},
-      "storage_last_movement": {"name": "Last movement"},
-      "storage_boxes_without_tag": {"name": "Boxes without NFC"}
+      "storage_boxes": {
+        "name": "Boxes"
+      },
+      "storage_items": {
+        "name": "Items"
+      },
+      "storage_movements_today": {
+        "name": "Movements today"
+      },
+      "storage_last_movement": {
+        "name": "Last movement"
+      },
+      "storage_boxes_without_tag": {
+        "name": "Boxes without NFC"
+      }
     }
   },
   "services": {
-    "add_item": {"name": "Add item to a box"},
-    "remove_item": {"name": "Remove item from a box"},
-    "transfer": {"name": "Transfer item between boxes"}
+    "add_item": {
+      "name": "Add item to a box",
+      "description": "Adds units of an existing item to a box."
+    },
+    "remove_item": {
+      "name": "Remove item from a box",
+      "description": "Removes units of an item from a box."
+    },
+    "transfer": {
+      "name": "Transfer item between boxes",
+      "description": "Moves units of an item from one box to another."
+    },
+    "assign_tag": {
+      "name": "Assign NFC tag to a box",
+      "description": "Assigns an NFC tag id to an existing box, or clears it when no tag is given."
+    },
+    "create_box": {
+      "name": "Create box",
+      "description": "Creates an empty box and returns its code."
+    },
+    "create_item": {
+      "name": "Create item",
+      "description": "Creates an item. The category is created if it does not exist."
+    },
+    "create_category": {
+      "name": "Create category",
+      "description": "Creates a category."
+    },
+    "get_box": {
+      "name": "Get box contents",
+      "description": "Returns the contents and total units of a box."
+    }
   }
 }
