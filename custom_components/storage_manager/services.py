@@ -15,7 +15,13 @@ from homeassistant.helpers import config_validation as cv
 
 from .const import DOMAIN
 from .coordinator import StorageManagerCoordinator
-from .strings_services import item_phrase, language_for, service_text
+from .strings_services import (
+    box_speech,
+    box_summary,
+    item_phrase,
+    language_for,
+    service_text,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +35,7 @@ SERVICE_CREATE_BOX = "create_box"
 SERVICE_CREATE_ITEM = "create_item"
 SERVICE_CREATE_CATEGORY = "create_category"
 SERVICE_GET_BOX = "get_box"
+SERVICE_GET_BOX_BY_TAG = "get_box_by_tag"
 SERVICE_FIND_ITEM = "find_item"
 SERVICE_QUICK_ADD = "quick_add"
 
@@ -64,6 +71,7 @@ CREATE_ITEM_SCHEMA = vol.Schema(
 )
 CREATE_CATEGORY_SCHEMA = vol.Schema({vol.Required("name"): cv.string})
 GET_BOX_SCHEMA = vol.Schema({vol.Required("box_code"): cv.string})
+GET_BOX_BY_TAG_SCHEMA = vol.Schema({vol.Required("tag_id"): cv.string})
 FIND_ITEM_SCHEMA = vol.Schema(
     {
         vol.Required("name"): cv.string,
@@ -567,6 +575,68 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             ],
         }
 
+    async def handle_get_box_by_tag(call: ServiceCall) -> dict:
+        """Resolve a box from its NFC tag id and return its contents."""
+        lang = language_for(hass)
+        coordinator = _coordinator(hass)
+        session = coordinator._session  # noqa: SLF001
+        tag_id = call.data["tag_id"]
+        try:
+            async with session.get(
+                f"{coordinator._url}/api/boxes/by-nfc-tag/{tag_id}",  # noqa: SLF001
+                headers=coordinator._headers,  # noqa: SLF001
+                timeout=TIMEOUT,
+            ) as response:
+                if response.status == 404:
+                    return {
+                        "found": False,
+                        "tag_id": tag_id,
+                        "box": None,
+                        "items": [],
+                        "summary": "",
+                        "speech": service_text(
+                            lang, "tag_box_not_found", tag_id=tag_id
+                        ),
+                        "url": "",
+                    }
+                if response.status != 200:
+                    raise HomeAssistantError(
+                        service_text(
+                            lang, "tag_box_read_failed", status=response.status
+                        )
+                    )
+                body = await response.json()
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise HomeAssistantError(
+                service_text(lang, "tag_box_read_error", error=err)
+            ) from err
+
+        raw_box = body["box"]
+        box_data = {
+            "id": raw_box["id"],
+            "code": raw_box["code"],
+            "name": raw_box.get("name"),
+            "location": raw_box.get("location"),
+        }
+        items = [
+            {
+                "name": row["name"],
+                "quantity": row["quantity"],
+                "unit": row["unit"],
+            }
+            for row in body.get("items", [])
+        ]
+        base_url = coordinator._web_url or coordinator._url  # noqa: SLF001
+        return {
+            "found": True,
+            "tag_id": tag_id,
+            "box": box_data,
+            "items": items,
+            "summary": box_summary(lang, box_data, items),
+            "speech": box_speech(lang, box_data, items),
+            "url": f"{base_url}/web/boxes/{box_data['id']}",
+        }
+
     async def handle_quick_add(call: ServiceCall) -> dict:
         """Add units to a box; create the item (and category) if missing."""
         lang = language_for(hass)
@@ -712,6 +782,13 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN,
+        SERVICE_GET_BOX_BY_TAG,
+        handle_get_box_by_tag,
+        schema=GET_BOX_BY_TAG_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
         SERVICE_FIND_ITEM,
         handle_find_item,
         schema=FIND_ITEM_SCHEMA,
@@ -736,6 +813,7 @@ async def async_unload_services(hass: HomeAssistant) -> None:
         SERVICE_CREATE_ITEM,
         SERVICE_CREATE_CATEGORY,
         SERVICE_GET_BOX,
+        SERVICE_GET_BOX_BY_TAG,
         SERVICE_FIND_ITEM,
         SERVICE_QUICK_ADD,
     ):

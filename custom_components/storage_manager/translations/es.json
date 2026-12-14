@@ -7,7 +7,8 @@
         "data": {
           "url": "URL de la API",
           "token": "API key (opcional)",
-          "scan_interval": "Intervalo de actualización (segundos)"
+          "scan_interval": "Intervalo de actualización (segundos)",
+          "web_url": "URL pública de la web (opcional, para los enlaces)"
         }
       }
     },
@@ -73,6 +74,10 @@
     "get_box": {
       "name": "Consultar contenido de una caja",
       "description": "Devuelve el contenido y el total de unidades de una caja."
+    },
+    "get_box_by_tag": {
+      "name": "Consultar caja por tag NFC",
+      "description": "Resuelve una caja por el id de su tag NFC y devuelve su contenido, un resumen, una frase para voz y el enlace a la web."
     },
     "find_item": {
       "name": "Buscar artículo",

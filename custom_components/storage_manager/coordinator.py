@@ -28,6 +28,7 @@ class StorageManagerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         url: str,
         token: str | None,
         update_interval: timedelta,
+        web_url: str | None = None,
     ) -> None:
         super().__init__(
             hass,
@@ -38,6 +39,7 @@ class StorageManagerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._session = session
         self._url = url.rstrip("/")
         self._token = token
+        self._web_url = (web_url or "").rstrip("/")
 
     @property
     def _headers(self) -> dict[str, str]:

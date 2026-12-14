@@ -175,6 +175,19 @@ get_box:
       example: CAJ-001
       selector:
         text:
+get_box_by_tag:
+  name: Consultar caja por tag NFC
+  description: >-
+    Resuelve una caja a partir del id de su tag NFC y devuelve su contenido, un
+    resumen, una frase para voz y el enlace a la ficha en la web.
+  fields:
+    tag_id:
+      name: Tag
+      description: Id del tag tal y como lo reporta el trigger de HA (sin normalizar).
+      required: true
+      example: 04a1b2c3d4e5f6
+      selector:
+        text:
 find_item:
   name: Buscar artículo
   description: >-

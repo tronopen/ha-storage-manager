@@ -5,6 +5,7 @@ DOMAIN = "storage_manager"
 CONF_URL = "url"
 CONF_TOKEN = "token"
 CONF_SCAN_INTERVAL = "scan_interval"
+CONF_WEB_URL = "web_url"
 
 DEFAULT_URL = "http://localhost:8000"
 DEFAULT_SCAN_INTERVAL = 60
