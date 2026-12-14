@@ -73,6 +73,14 @@
     "get_box": {
       "name": "Consultar contenido de una caja",
       "description": "Devuelve el contenido y el total de unidades de una caja."
+    },
+    "find_item": {
+      "name": "Buscar artículo",
+      "description": "Busca un artículo por nombre y devuelve en qué cajas está, con cantidades y una frase para voz."
+    },
+    "quick_add": {
+      "name": "Añadir rápido a una caja",
+      "description": "Añade unidades de un artículo a una caja, creando el artículo (y la categoría) si no existe."
     }
   }
 }

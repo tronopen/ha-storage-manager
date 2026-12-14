@@ -175,3 +175,63 @@ get_box:
       example: CAJ-001
       selector:
         text:
+find_item:
+  name: Buscar artículo
+  description: >-
+    Busca un artículo por nombre y devuelve en qué cajas está, con la cantidad
+    en cada una y una frase lista para leer en voz alta.
+  fields:
+    name:
+      name: Nombre
+      description: Nombre o parte del nombre del artículo.
+      required: true
+      example: pilas recargables
+      selector:
+        text:
+    limit:
+      name: Resultados máximos
+      required: false
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 20
+quick_add:
+  name: Añadir a una caja (crea el artículo si falta)
+  description: >-
+    Añade unidades de un artículo a una caja. Si el artículo no existe lo crea
+    (en la categoría indicada o en General) y devuelve una frase con el
+    resultado. Pensado para voz, Alexa y automatizaciones rápidas.
+  fields:
+    box_code:
+      name: Caja
+      required: true
+      example: CAJ-001
+      selector:
+        text:
+    item_name:
+      name: Artículo
+      required: true
+      example: pilas recargables
+      selector:
+        text:
+    quantity:
+      name: Cantidad
+      required: false
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 999
+    category:
+      name: Categoría si hay que crearlo
+      required: false
+      default: General
+      selector:
+        text:
+    unit:
+      name: Unidad si hay que crearlo
+      required: false
+      default: ud
+      selector:
+        text:

@@ -72,8 +72,10 @@ Copy `custom_components/storage_manager` into your Home Assistant
 | `storage_manager.transfer` | `box_code`, `item_name`, `quantity`, `to_box_code` | Moves stock between boxes |
 | `storage_manager.assign_tag` | `box_code`, `tag_id` | Assigns an NFC tag; omit `tag_id` to clear it |
 | `storage_manager.get_box` | `box_code` | Returns the box contents (enable *Return response*) |
+| `storage_manager.find_item` | `name`, `limit` | Finds an item and returns the boxes holding it plus a spoken sentence (*Return response*) |
+| `storage_manager.quick_add` | `box_code`, `item_name`, `quantity`, `category`, `unit` | Adds units to a box, creating the item and category if missing; returns a spoken sentence (*Return response*) |
 
-`create_box`, `create_item`, `create_category` and `get_box` return data, so
+`create_box`, `create_item`, `create_category`, `get_box`, `find_item` and `quick_add` return data, so
 tick **Return response** in the action UI or use `return_response: true` when
 calling them from an automation.
 

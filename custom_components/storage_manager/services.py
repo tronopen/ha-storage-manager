@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import re
+import unicodedata
 
 import aiohttp
 import voluptuous as vol
@@ -26,6 +28,8 @@ SERVICE_CREATE_BOX = "create_box"
 SERVICE_CREATE_ITEM = "create_item"
 SERVICE_CREATE_CATEGORY = "create_category"
 SERVICE_GET_BOX = "get_box"
+SERVICE_FIND_ITEM = "find_item"
+SERVICE_QUICK_ADD = "quick_add"
 
 BASE_SCHEMA = {
     vol.Required("item_name"): cv.string,
@@ -59,6 +63,31 @@ CREATE_ITEM_SCHEMA = vol.Schema(
 )
 CREATE_CATEGORY_SCHEMA = vol.Schema({vol.Required("name"): cv.string})
 GET_BOX_SCHEMA = vol.Schema({vol.Required("box_code"): cv.string})
+FIND_ITEM_SCHEMA = vol.Schema(
+    {
+        vol.Required("name"): cv.string,
+        vol.Optional("limit", default=5): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=20)
+        ),
+    }
+)
+QUICK_ADD_SCHEMA = vol.Schema(
+    {
+        vol.Required("box_code"): cv.string,
+        vol.Required("item_name"): cv.string,
+        vol.Optional("quantity", default=1): vol.All(
+            vol.Coerce(int), vol.Range(min=1)
+        ),
+        vol.Optional("category", default="General"): cv.string,
+        vol.Optional("unit", default="ud"): cv.string,
+    }
+)
+
+
+def _norm(text: str) -> str:
+    """Misma normalización que la API: minúsculas, sin acentos, sin espacios dobles."""
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"\s+", " ", text.lower()).strip()
 
 
 def _coordinator(hass: HomeAssistant) -> StorageManagerCoordinator:
@@ -75,7 +104,7 @@ async def _resolve_item(
     name: str,
 ) -> int:
     """Busca el artículo por nombre y exige una coincidencia exacta normalizada."""
-    query = name.lower().strip()
+    query = _norm(name)
     async with session.get(
         f"{coordinator._url}/api/items?q={query}&include_inactive=false",  # noqa: SLF001
         headers=coordinator._headers,  # noqa: SLF001
@@ -155,6 +184,100 @@ async def _post_movement(
                 f"Movimiento rechazado: HTTP {response.status} {body}"
             )
         return body
+
+
+async def _search_items(
+    session: aiohttp.ClientSession,
+    coordinator: StorageManagerCoordinator,
+    name: str,
+) -> list[dict]:
+    async with session.get(
+        f"{coordinator._url}/api/items",  # noqa: SLF001
+        params={"q": name, "include_inactive": "false"},
+        headers=coordinator._headers,  # noqa: SLF001
+        timeout=TIMEOUT,
+    ) as response:
+        if response.status != 200:
+            raise HomeAssistantError(f"Error buscando '{name}': HTTP {response.status}")
+        return await response.json()
+
+
+async def _ensure_category(
+    session: aiohttp.ClientSession,
+    coordinator: StorageManagerCoordinator,
+    category: str,
+) -> int:
+    """Devuelve el id de la categoría, creándola si no existe."""
+    wanted = _norm(category)
+    async with session.get(
+        f"{coordinator._url}/api/categories",  # noqa: SLF001
+        headers=coordinator._headers,  # noqa: SLF001
+        timeout=TIMEOUT,
+    ) as response:
+        categories = await response.json()
+    match = next((c for c in categories if _norm(c["name"]) == wanted), None)
+    if match:
+        return match["id"]
+    async with session.post(
+        f"{coordinator._url}/api/categories",  # noqa: SLF001
+        json={"name": category},
+        headers=coordinator._headers,  # noqa: SLF001
+        timeout=TIMEOUT,
+    ) as response:
+        if response.status != 201:
+            raise HomeAssistantError("No se pudo crear la categoría")
+        return (await response.json())["id"]
+
+
+async def _ensure_item(
+    session: aiohttp.ClientSession,
+    coordinator: StorageManagerCoordinator,
+    name: str,
+    category: str,
+    unit: str,
+) -> tuple[dict, bool]:
+    """Devuelve (item, creado). Si no existe un artículo equivalente, lo crea."""
+    wanted = _norm(name)
+    items = await _search_items(session, coordinator, name)
+    exact = [i for i in items if i["normalized"] == wanted]
+    if exact:
+        return exact[0], False
+
+    category_id = await _ensure_category(session, coordinator, category)
+    async with session.post(
+        f"{coordinator._url}/api/items",  # noqa: SLF001
+        json={"name": name, "category_id": category_id, "unit": unit},
+        headers=coordinator._headers,  # noqa: SLF001
+        timeout=TIMEOUT,
+    ) as response:
+        body = await response.json()
+        if response.status == 201:
+            return body, True
+        if response.status == 409:
+            # Otra petición lo creó entre la búsqueda y el alta.
+            items = await _search_items(session, coordinator, name)
+            exact = [i for i in items if i["normalized"] == wanted]
+            if exact:
+                return exact[0], False
+        raise HomeAssistantError(
+            f"No se pudo crear el artículo '{name}': HTTP {response.status} {body}"
+        )
+
+
+def _find_speech(query: str, results: list[dict]) -> str:
+    """Frase corta lista para TTS/Alexa con el resultado más relevante."""
+    if not results:
+        return f"No encuentro ningún artículo parecido a '{query}'."
+    top = next((r for r in results if r["total_quantity"] > 0), results[0])
+    name, unit, total = top["name"], top["unit"], top["total_quantity"]
+    boxes = top["boxes"]
+    if total == 0 or not boxes:
+        return f"'{name}' está registrado, pero no está en ninguna caja."
+    if len(boxes) == 1:
+        box = boxes[0]
+        return f"Tienes {box['quantity']} {unit} de {name} en la caja {box['code']}."
+    partes = [f"{b['quantity']} {unit} en {b['code']}" for b in boxes]
+    return f"Tienes {total} {unit} de {name} repartidas: " + ", ".join(partes) + "."
 
 
 async def async_setup_services(hass: HomeAssistant) -> None:
@@ -352,6 +475,96 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             ],
         }
 
+    async def handle_quick_add(call: ServiceCall) -> dict:
+        """Añade unidades a una caja; crea el artículo (y la categoría) si no existen."""
+        coordinator = _coordinator(hass)
+        session = coordinator._session  # noqa: SLF001
+        box_code = call.data["box_code"].upper().strip()
+        item, created = await _ensure_item(
+            session,
+            coordinator,
+            call.data["item_name"],
+            call.data["category"],
+            call.data["unit"],
+        )
+        box_id = await _resolve_box(session, coordinator, box_code)
+        movement = await _post_movement(
+            session,
+            coordinator,
+            {
+                "item_id": item["id"],
+                "movement_type": "ADD",
+                "quantity": call.data["quantity"],
+                "destination_box_id": box_id,
+                "source": "HA",
+            },
+        )
+        await coordinator.async_refresh()
+
+        qty = call.data["quantity"]
+        unit = call.data["unit"]
+        name = item["name"]
+        after = next(
+            (
+                b["quantity"]
+                for b in movement.get("affected_boxes", [])
+                if b["code"] == box_code
+            ),
+            None,
+        )
+        speech = f"Añadidas {qty} {unit} de {name} a la caja {box_code}."
+        if created:
+            speech += f" He creado el artículo {name}."
+        if after is not None:
+            speech += f" Ahora hay {after} {unit} en la caja."
+        return {
+            "box_code": box_code,
+            "item_name": name,
+            "created_item": created,
+            "quantity": qty,
+            "box_quantity": after,
+            "speech": speech,
+        }
+
+    async def handle_find_item(call: ServiceCall) -> dict:
+        """Busca un artículo y devuelve en qué cajas está, con una frase lista para voz."""
+        coordinator = _coordinator(hass)
+        session = coordinator._session  # noqa: SLF001
+        items = await _search_items(session, coordinator, call.data["name"])
+
+        results = []
+        for item in items[: call.data["limit"]]:
+            async with session.get(
+                f"{coordinator._url}/api/items/{item['id']}",  # noqa: SLF001
+                headers=coordinator._headers,  # noqa: SLF001
+                timeout=TIMEOUT,
+            ) as response:
+                if response.status != 200:
+                    continue
+                detail = await response.json()
+            results.append(
+                {
+                    "id": detail["id"],
+                    "name": detail["name"],
+                    "unit": detail["unit"],
+                    "total_quantity": detail["total_quantity"],
+                    "boxes": [
+                        {
+                            "code": b["code"],
+                            "description": b.get("description"),
+                            "quantity": b["quantity"],
+                        }
+                        for b in detail["boxes"]
+                        if b["quantity"] > 0
+                    ],
+                }
+            )
+        return {
+            "found": bool(results),
+            "speech": _find_speech(call.data["name"], results),
+            "results": results,
+        }
+
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_ITEM, handle_add_item, schema=ADD_REMOVE_SCHEMA
     )
@@ -392,6 +605,20 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         schema=GET_BOX_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_FIND_ITEM,
+        handle_find_item,
+        schema=FIND_ITEM_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_QUICK_ADD,
+        handle_quick_add,
+        schema=QUICK_ADD_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
 
 
 async def async_unload_services(hass: HomeAssistant) -> None:
@@ -404,6 +631,8 @@ async def async_unload_services(hass: HomeAssistant) -> None:
         SERVICE_CREATE_ITEM,
         SERVICE_CREATE_CATEGORY,
         SERVICE_GET_BOX,
+        SERVICE_FIND_ITEM,
+        SERVICE_QUICK_ADD,
     ):
         if hass.services.has_service(DOMAIN, service):
             hass.services.async_remove(DOMAIN, service)

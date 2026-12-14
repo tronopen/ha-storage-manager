@@ -73,6 +73,14 @@
     "get_box": {
       "name": "Get box contents",
       "description": "Returns the contents and total units of a box."
+    },
+    "find_item": {
+      "name": "Find item",
+      "description": "Searches an item by name and returns which boxes hold it, with quantities and a spoken sentence."
+    },
+    "quick_add": {
+      "name": "Quick add to a box",
+      "description": "Adds units of an item to a box, creating the item (and category) if it does not exist."
     }
   }
 }
