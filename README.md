@@ -1,0 +1,100 @@
+# Storage Manager — Home Assistant integration
+
+Custom integration for [Storage Manager](https://github.com/tronopen/storage-manager),
+a small self-hosted API to keep track of household boxes (what is in each box,
+how many units and where it moved). Boxes can be labelled with an NFC tag; the
+tag is optional and can be assigned at any time.
+
+This integration is the daily interface: sensors with the current inventory and
+services to create boxes/items, add or remove stock, transfer between boxes and
+assign or clear a box's NFC tag. No separate mobile app is needed: a
+`tag_scanned` automation opens the right box on your phone.
+
+## Requirements
+
+- Home Assistant 2025.1 or newer.
+- A running Storage Manager backend. The API can live on another machine or on
+  the same host as Home Assistant (Docker Compose included in the backend repo):
+
+  ```bash
+  git clone https://github.com/tronopen/storage-manager.git
+  cd storage-manager
+  cp .env.example .env   # set POSTGRES_PASSWORD (and API_TOKEN if you want one)
+  docker compose up -d --build
+  ```
+
+## Installation
+
+### HACS (recommended)
+
+1. In HACS open the menu → **Custom repositories**.
+2. Add `https://github.com/tronopen/ha-storage-manager` as an **Integration**.
+3. Install **Storage Manager** and restart Home Assistant.
+
+### Manual
+
+Copy `custom_components/storage_manager` into your Home Assistant
+`/config/custom_components/` directory and restart.
+
+## Configuration
+
+**Settings → Devices & services → Add integration → Storage Manager**.
+
+| Field | Description |
+| --- | --- |
+| API URL | Base URL of the backend, e.g. `http://localhost:8000` (default) or `http://storage-manager.lan:8000` |
+| API token | Optional. Must match `API_TOKEN` in the backend `.env`; sent as `X-API-Key` |
+| Scan interval | Seconds between refreshes (default 60) |
+
+## Sensors
+
+| Entity | Meaning |
+| --- | --- |
+| `sensor.storage_manager_cajas` | Active boxes. Attributes: `boxes` (code → description), `tags` (tag id → code) and `contents` (per-box items and totals) |
+| `sensor.storage_manager_articulos` | Active items |
+| `sensor.storage_manager_movimientos_hoy` | Movements recorded today |
+| `sensor.storage_manager_ultimo_movimiento` | Timestamp of the latest movement |
+| `sensor.storage_manager_cajas_sin_nfc` | Active boxes without an NFC tag |
+
+## Services
+
+| Service | Fields | Purpose |
+| --- | --- | --- |
+| `storage_manager.create_box` | `description`, `location`, `capacity_note`, `nfc_tag` | Creates an empty box and returns its code (`CAJ-001`) |
+| `storage_manager.create_item` | `name`, `category` (created if missing), `unit`, `description` | Creates an item. `unit` is the unit of measure (`ud`, `m`, `kg`, `l`, `par`), not a quantity |
+| `storage_manager.create_category` | `name` | Creates a category |
+| `storage_manager.add_item` | `box_code`, `item_name`, `quantity` | Adds stock to a box |
+| `storage_manager.remove_item` | `box_code`, `item_name`, `quantity` | Removes stock from a box |
+| `storage_manager.transfer` | `box_code`, `item_name`, `quantity`, `to_box_code` | Moves stock between boxes |
+| `storage_manager.assign_tag` | `box_code`, `tag_id` | Assigns an NFC tag; omit `tag_id` to clear it |
+| `storage_manager.get_box` | `box_code` | Returns the box contents (enable *Return response*) |
+
+`create_box`, `create_item`, `create_category` and `get_box` return data, so
+tick **Return response** in the action UI or use `return_response: true` when
+calling them from an automation.
+
+## NFC tags
+
+1. Write the tag with its UID only, **no NDEF URL**. The Home Assistant
+   companion app only fires `tag_scanned` for tags without a registered URI.
+2. Scan the tag with the app; its id appears under **Settings → Tags**.
+3. Assign it with `storage_manager.assign_tag` (or pass `nfc_tag` when creating
+   the box).
+4. Load `examples/tag_scanned.yaml` and point the notification action at the
+   Storage dashboard (`/storage-manager/cajas`).
+
+`examples/dashboard_storage.yaml` contains a minimal Lovelace view: the full
+inventory rendered from the sensor attributes, two text helpers and `+1` / `−1`
+buttons.
+
+## Notes
+
+- A box works without a tag: you can always address it by its `code`.
+- Removing more units than the box holds is rejected; the API returns 409 and
+  stock is left untouched.
+- Box deletion is a soft delete (`active=false`); the movement history stays.
+
+## License
+
+[PolyForm Noncommercial License 1.0.0](LICENSE) — free to use, modify and share
+for any noncommercial purpose.
