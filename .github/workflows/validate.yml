@@ -17,4 +17,6 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          ignore: brands
+          # GitHub cannot identify CC BY-NC-SA 4.0 (SPDX NOASSERTION), so the
+          # license check cannot pass; brands assets are not published yet.
+          ignore: brands, license
