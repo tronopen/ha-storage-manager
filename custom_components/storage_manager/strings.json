@@ -7,7 +7,8 @@
         "data": {
           "url": "API URL",
           "token": "API key (optional)",
-          "scan_interval": "Update interval (seconds)"
+          "scan_interval": "Update interval (seconds)",
+          "web_url": "Public web URL (optional, for links)"
         }
       }
     },
@@ -73,6 +74,10 @@
     "get_box": {
       "name": "Get box contents",
       "description": "Returns the contents and total units of a box."
+    },
+    "get_box_by_tag": {
+      "name": "Get box by NFC tag",
+      "description": "Resolves a box from its NFC tag id and returns its contents, a summary, a spoken sentence and the web link."
     },
     "find_item": {
       "name": "Find item",

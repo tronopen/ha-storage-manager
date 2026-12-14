@@ -17,6 +17,7 @@ from .const import (
     CONF_SCAN_INTERVAL,
     CONF_TOKEN,
     CONF_URL,
+    CONF_WEB_URL,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_URL,
     DOMAIN,
@@ -36,6 +37,7 @@ CONFIG_SCHEMA = vol.Schema(
                 vol.Optional(
                     CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL
                 ): cv.positive_int,
+                vol.Optional(CONF_WEB_URL): cv.string,
             }
         )
     },
@@ -77,6 +79,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         timedelta(
             seconds=entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
         ),
+        web_url=entry.data.get(CONF_WEB_URL),
     )
 
     await coordinator.async_config_entry_first_refresh()

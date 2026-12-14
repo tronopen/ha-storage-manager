@@ -17,6 +17,7 @@ from .const import (
     CONF_SCAN_INTERVAL,
     CONF_TOKEN,
     CONF_URL,
+    CONF_WEB_URL,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_URL,
     DOMAIN,
@@ -66,6 +67,7 @@ class StorageManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             url = user_input[CONF_URL].rstrip("/")
             token = user_input.get(CONF_TOKEN) or None
+            web_url = (user_input.get(CONF_WEB_URL) or "").rstrip("/")
             await self.async_set_unique_id(url)
             self._abort_if_unique_id_configured()
 
@@ -87,6 +89,7 @@ class StorageManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_SCAN_INTERVAL: user_input.get(
                             CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
                         ),
+                        CONF_WEB_URL: web_url,
                     },
                 )
 
@@ -99,6 +102,7 @@ class StorageManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Optional(
                         CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL
                     ): cv.positive_int,
+                    vol.Optional(CONF_WEB_URL, default=""): cv.string,
                 }
             ),
             errors=errors,
@@ -108,6 +112,7 @@ class StorageManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Crea la entrada a partir del bloque YAML de configuration.yaml."""
         url = str(import_config[CONF_URL]).rstrip("/")
         token = import_config.get(CONF_TOKEN) or None
+        web_url = str(import_config.get(CONF_WEB_URL) or "").rstrip("/")
         await self.async_set_unique_id(url)
         self._abort_if_unique_id_configured()
 
@@ -126,5 +131,6 @@ class StorageManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 CONF_SCAN_INTERVAL: import_config.get(
                     CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
                 ),
+                CONF_WEB_URL: web_url,
             },
         )

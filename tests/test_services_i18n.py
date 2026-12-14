@@ -174,6 +174,114 @@ class MessageTableTest(unittest.TestCase):
             "Could not read the box: HTTP 500",
         )
 
+    def test_get_box_by_tag_messages(self):
+        self.assertEqual(
+            ss.service_text("es", "tag_box_not_found", tag_id="04ab"),
+            "No hay ninguna caja con esa etiqueta. Etiqueta: 04ab.",
+        )
+        self.assertEqual(
+            ss.service_text("en", "tag_box_not_found", tag_id="04ab"),
+            "No box has that tag. Tag: 04ab.",
+        )
+        self.assertEqual(
+            ss.service_text("es", "tag_box_read_failed", status=503),
+            "No se pudo leer la caja con esa etiqueta: HTTP 503",
+        )
+        self.assertEqual(
+            ss.service_text("en", "tag_box_read_failed", status=503),
+            "Could not read the box for that tag: HTTP 503",
+        )
+        self.assertIn(
+            "No se pudo conectar",
+            ss.service_text("es", "tag_box_read_error", error="timeout"),
+        )
+        self.assertIn(
+            "Could not reach",
+            ss.service_text("en", "tag_box_read_error", error="timeout"),
+        )
+
+    def test_box_summary_and_speech(self):
+        box = {"code": "CAJ-003", "name": "Caja de herramientas"}
+        items = [
+            {"name": "pilas recargables", "quantity": 12, "unit": "ud"},
+            {"name": "destornilladores", "quantity": 3, "unit": "ud"},
+            {"name": "cinta aislante", "quantity": 1, "unit": "ud"},
+            {"name": "cable de red", "quantity": 15, "unit": "m"},
+            {"name": "llaves allen", "quantity": 5, "unit": "ud"},
+            {"name": "tornillos", "quantity": 40, "unit": "ud"},
+            {"name": "tuercas", "quantity": 40, "unit": "ud"},
+        ]
+        self.assertEqual(
+            ss.box_summary("es", box, items),
+            "CAJ-003 · Caja de herramientas: 12 pilas recargables, "
+            "3 destornilladores, 1 cinta aislante, 15 m de cable de red, "
+            "5 llaves allen (y 2 más)",
+        )
+        en_names = [
+            "rechargeable batteries",
+            "screwdrivers",
+            "insulating tape",
+            "network cable",
+            "allen keys",
+            "screws",
+            "nuts",
+        ]
+        items_en = [
+            {**item, "name": name} for item, name in zip(items, en_names)
+        ]
+        self.assertEqual(
+            ss.box_summary("en", box, items_en),
+            "CAJ-003 · Caja de herramientas: 12 rechargeable batteries, "
+            "3 screwdrivers, 1 insulating tape, 15 m of network cable, "
+            "5 allen keys (and 2 more)",
+        )
+        self.assertEqual(
+            ss.box_speech("es", box, items),
+            "La caja CAJ-003 (Caja de herramientas) contiene "
+            "12 pilas recargables, 3 destornilladores, 1 cinta aislante, "
+            "15 m de cable de red, 5 llaves allen (y 2 más).",
+        )
+        self.assertEqual(
+            ss.box_speech("en", box, items_en),
+            "Box CAJ-003 (Caja de herramientas) contains "
+            "12 rechargeable batteries, 3 screwdrivers, 1 insulating tape, "
+            "15 m of network cable, 5 allen keys (and 2 more).",
+        )
+        two_items = items[:2]
+        self.assertEqual(
+            ss.box_summary("es", box, two_items),
+            "CAJ-003 · Caja de herramientas: 12 pilas recargables, "
+            "3 destornilladores",
+        )
+
+    def test_box_name_falls_back_to_description(self):
+        # The API box schema carries `description`, not `name`.
+        box = {"code": "CAJ-003", "description": "Caja de herramientas"}
+        self.assertEqual(
+            ss.box_summary("es", box, []),
+            "CAJ-003 · Caja de herramientas: vacía",
+        )
+        self.assertEqual(
+            ss.box_speech("en", box, []),
+            "Box CAJ-003 (Caja de herramientas) is empty.",
+        )
+
+    def test_box_summary_and_speech_empty(self):
+        box = {"code": "CAJ-009", "name": None}
+        self.assertEqual(ss.box_summary("es", box, []), "CAJ-009 · CAJ-009: vacía")
+        self.assertEqual(ss.box_summary("en", box, []), "CAJ-009 · CAJ-009: empty")
+        self.assertEqual(
+            ss.box_speech("es", box, []), "La caja CAJ-009 (CAJ-009) está vacía."
+        )
+        self.assertEqual(
+            ss.box_speech("en", box, []), "Box CAJ-009 (CAJ-009) is empty."
+        )
+
+    def test_component_modules_compile(self):
+        for path in COMPONENT.glob("*.py"):
+            source = path.read_text(encoding="utf-8")
+            compile(source, str(path), "exec")
+
     def test_all_keys_used_in_services_exist(self):
         source = (COMPONENT / "services.py").read_text(encoding="utf-8")
         keys = set(re.findall(r'service_text\(\s*lang,\s*"([a-z0-9_]+)"', source))
@@ -207,6 +315,14 @@ class TranslationsTest(unittest.TestCase):
             return set()
 
         self.assertEqual(keys(english), keys(spanish))
+        self.assertEqual(
+            english["config"]["step"]["user"]["data"]["web_url"],
+            "Public web URL (optional, for links)",
+        )
+        self.assertEqual(
+            spanish["config"]["step"]["user"]["data"]["web_url"],
+            "URL pública de la web (opcional, para los enlaces)",
+        )
 
 
 if __name__ == "__main__":
